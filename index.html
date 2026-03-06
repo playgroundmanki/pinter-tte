@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pinter-TTE - Sistem Manajemen TTE Cloud</title>
+    <!-- Framework & Library -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; color: #2F4F4F; scroll-behavior: smooth; }
+        .bg-sky-blue { background-color: #00AEEF; }
+        .text-sky-blue { color: #00AEEF; }
+        .border-sky-blue { border-color: #00AEEF; }
+        .hero-gradient { background: linear-gradient(180deg, #F0F9FF 0%, #FFFFFF 100%); }
+        .card-shadow { box-shadow: 0 10px 25px -5px rgba(0, 174, 239, 0.1), 0 8px 10px -6px rgba(0, 174, 239, 0.05); }
+        .modal-overlay { background-color: rgba(0, 0, 0, 0.4); backdrop-filter: blur(4px); }
+        .hidden { display: none; }
+        canvas { max-width: 100% !important; }
+        .loading-spinner { border: 3px solid #f3f3f3; border-top: 3px solid #00AEEF; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="bg-white">
+
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="fixed inset-0 z-[100] bg-white flex flex-col items-center justify-center transition-opacity duration-500">
+        <div class="loading-spinner mb-4 w-12 h-12"></div>
+        <p class="text-sky-blue font-bold animate-pulse text-lg text-center">Menghubungkan ke Pinter-TTE Cloud...<br><span class="text-xs font-normal text-gray-400">Mohon tunggu sebentar</span></p>
+    </div>
+
+    <!-- LANDING PAGE -->
+    <div id="landing-page">
+        <nav class="sticky top-0 z-50 bg-white/80 backdrop-blur-md border-b border-gray-100">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-16 items-center">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-8 h-8 bg-sky-blue rounded-lg flex items-center justify-center shadow-sm">
+                            <span class="text-white font-bold text-xl">P</span>
+                        </div>
+                        <span class="text-xl font-bold tracking-tight text-gray-900">Pinter-TTE</span>
+                    </div>
+                    <button onclick="openLoginModal()" class="bg-sky-blue text-white px-6 py-2 rounded-full text-sm font-semibold hover:bg-sky-600 transition shadow-md shadow-sky-200">
+                        Masuk Admin
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <header class="hero-gradient pt-16 pb-20 px-4 text-center">
+            <div class="max-w-4xl mx-auto">
+                <span class="inline-block py-1 px-3 rounded-full bg-sky-100 text-sky-blue text-xs font-bold uppercase tracking-wider mb-4">Eksklusif Verifikator</span>
+                <h1 class="text-4xl md:text-6xl font-extrabold text-gray-900 leading-tight mb-6">Kelola Masa Aktif TTE <br class="hidden md:block"><span class="text-sky-blue">Dengan Lebih Cerdas.</span></h1>
+                <p class="text-lg text-gray-600 mb-10 max-w-2xl mx-auto">Sistem monitoring berbasis cloud untuk memantau, menginput, dan mengelola database Tanda Tangan Elektronik secara real-time.</p>
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <button onclick="openLoginModal()" class="bg-sky-blue text-white px-10 py-4 rounded-2xl font-bold text-lg hover:bg-sky-600 transition shadow-xl shadow-sky-200">Buka Panel Kontrol</button>
+                    <a href="#monitoring" class="bg-white border-2 border-gray-100 px-10 py-4 rounded-2xl text-center font-bold text-lg hover:border-sky-blue transition">Cek Status TTE</a>
+                </div>
+            </div>
+        </header>
+
+        <section id="monitoring" class="py-12 px-4 -mt-10 mb-20">
+            <div class="max-w-5xl mx-auto">
+                <div class="bg-white rounded-3xl p-6 md:p-10 card-shadow border border-gray-50">
+                    <div class="flex justify-between items-center mb-8">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-900">Live Monitoring</h2>
+                            <p class="text-gray-500 text-sm">Hitung mundur otomatis sisa masa aktif sertifikat</p>
+                        </div>
+                        <div class="flex space-x-2 items-center">
+                            <div class="h-3 w-3 rounded-full bg-green-400 animate-pulse"></div>
+                            <span class="text-xs font-medium text-gray-400 uppercase tracking-widest">Sinkronisasi Cloud</span>
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="text-gray-400 text-xs uppercase tracking-widest border-b border-gray-100">
+                                <tr>
+                                    <th class="pb-4 px-2">Nama Pemilik</th>
+                                    <th class="pb-4 px-2">Berakhir Pada</th>
+                                    <th class="pb-4 px-2">Hitung Mundur</th>
+                                    <th class="pb-4 px-2">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="landing-table-body" class="divide-y divide-gray-50"></tbody>
+                        </table>
+                    </div>
+                    <div id="landing-empty" class="hidden py-10 text-center text-gray-400 italic">Belum ada data TTE yang terdaftar.</div>
+                </div>
+            </div>
+        </section>
+
+        <footer class="bg-gray-900 text-white py-12 px-4">
+            <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center text-center md:text-left">
+                <div class="flex items-center space-x-2 mb-4 md:mb-0">
+                    <div class="w-6 h-6 bg-sky-blue rounded flex items-center justify-center font-bold">P</div>
+                    <span class="font-bold text-lg">Pinter-TTE</span>
+                </div>
+                <p class="text-gray-500 text-sm">© 2024 Pinter-TTE Cloud System. Solusi Manajemen Sertifikat Digital.</p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- DASHBOARD VIEW -->
+    <div id="dashboard-view" class="hidden min-h-screen bg-gray-50 flex">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-white border-r border-gray-200 hidden md:flex flex-col sticky top-0 h-screen">
+            <div class="p-6">
+                <div class="flex items-center space-x-2 mb-10">
+                    <div class="w-8 h-8 bg-sky-blue rounded-lg flex items-center justify-center font-bold text-white shadow-sm">P</div>
+                    <span class="font-bold text-xl text-gray-900">Pinter-TTE</span>
+                </div>
+                <nav class="space-y-1">
+                    <a href="#" class="flex items-center space-x-3 p-3 rounded-xl bg-sky-50 text-sky-blue font-semibold">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" stroke-width="2"/></svg>
+                        <span>Dashboard</span>
+                    </a>
+                </nav>
+            </div>
+            <div class="mt-auto p-6 border-t border-gray-100">
+                <button onclick="logout()" class="flex items-center space-x-3 text-red-500 font-medium w-full p-3 rounded-xl hover:bg-red-50 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" stroke-width="2"/></svg>
+                    <span>Log Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="flex-1 overflow-y-auto">
+            <header class="bg-white border-b border-gray-200 p-6 flex justify-between items-center sticky top-0 z-10 shadow-sm">
+                <div>
+                    <h2 class="text-xl font-bold text-gray-900">Manajemen Data TTE</h2>
+                    <p class="text-xs text-gray-400">Selamat datang, Verifikator</p>
+                </div>
+                <button onclick="openInputModal()" class="bg-sky-blue text-white px-5 py-2.5 rounded-xl text-sm font-bold shadow-lg shadow-sky-100 hover:bg-sky-600 transition flex items-center">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4" stroke-width="2" stroke-linecap="round"/></svg>
+                    Tambah Data TTE
+                </button>
+            </header>
+            
+            <div class="p-8">
+                <!-- Summary Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm">
+                        <p class="text-xs text-gray-500 font-bold uppercase mb-2">Total Entry</p>
+                        <p id="stat-total" class="text-3xl font-bold text-gray-900">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm border-l-4 border-l-red-500">
+                        <p class="text-xs text-red-600 font-bold uppercase mb-2">Mendekati Expired (< 30 Hari)</p>
+                        <p id="stat-warning" class="text-3xl font-bold text-red-600">0</p>
+                    </div>
+                    <div class="bg-white p-6 rounded-2xl border border-gray-100 shadow-sm border-l-4 border-l-orange-500">
+                        <p class="text-xs text-orange-600 font-bold uppercase mb-2">Sangat Kritis (< 7 Hari)</p>
+                        <p id="stat-critical" class="text-3xl font-bold text-orange-600">0</p>
+                    </div>
+                </div>
+
+                <!-- Charts Section -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+                        <h3 class="font-bold mb-6 text-sm text-gray-500 uppercase flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-sky-blue" fill="currentColor" viewBox="0 0 20 20"><path d="M2 10a8 8 0 1116 0 8 8 0 01-16 0zm9-3a1 1 0 10-2 0v3H6a1 1 0 100 2h3v3a1 1 0 102 0v-3h3a1 1 0 100-2h-3V7z"/></svg>
+                            Proporsi Status
+                        </h3>
+                        <div class="h-64 flex items-center justify-center"><canvas id="statusChart"></canvas></div>
+                    </div>
+                    <div class="bg-white p-6 rounded-3xl border border-gray-100 shadow-sm">
+                        <h3 class="font-bold mb-6 text-sm text-gray-500 uppercase flex items-center">
+                            <svg class="w-4 h-4 mr-2 text-sky-blue" fill="currentColor" viewBox="0 0 20 20"><path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z"/></svg>
+                            Timeline Kedaluwarsa
+                        </h3>
+                        <div class="h-64 flex items-center justify-center"><canvas id="timelineChart"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- Admin Table -->
+                <div class="bg-white rounded-3xl border border-gray-100 shadow-sm p-6 overflow-hidden">
+                    <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
+                        <h3 class="font-bold text-gray-900">Database Master TTE</h3>
+                        <div class="relative w-full md:w-64">
+                            <input type="text" id="search-input" onkeyup="filterTable()" placeholder="Cari nama..." class="text-sm border border-gray-100 bg-gray-50 pl-4 pr-4 py-2 rounded-xl focus:outline-sky-blue w-full shadow-inner">
+                        </div>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left">
+                            <thead class="text-xs text-gray-400 uppercase tracking-wider">
+                                <tr class="border-b border-gray-50">
+                                    <th class="pb-4 px-2">Pemilik</th>
+                                    <th class="pb-4 px-2">Kontak</th>
+                                    <th class="pb-4 px-2">Expiry Date</th>
+                                    <th class="pb-4 px-2">Status</th>
+                                    <th class="pb-4 px-2">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tte-table-body" class="divide-y divide-gray-50"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL: LOGIN -->
+    <div id="login-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div class="modal-overlay absolute inset-0" onclick="closeLoginModal()"></div>
+        <div class="bg-white rounded-3xl w-full max-w-md p-8 relative z-10 card-shadow animate-in fade-in zoom-in duration-200">
+            <h2 class="text-2xl font-bold mb-6 text-center text-gray-900">Login Verifikator</h2>
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Username</label>
+                    <input type="text" id="login-user" value="admin" class="w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl focus:outline-sky-blue" placeholder="Masukkan username">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Password</label>
+                    <input type="password" id="login-pass" value="admin123" class="w-full bg-gray-50 border border-gray-100 p-4 rounded-2xl focus:outline-sky-blue" placeholder="Masukkan password">
+                </div>
+                <button onclick="handleLogin()" class="w-full bg-sky-blue text-white p-4 rounded-2xl font-bold shadow-lg shadow-sky-100 hover:bg-sky-600 transition">Masuk Dashboard</button>
+                <button onclick="closeLoginModal()" class="w-full text-gray-400 text-sm font-medium py-2">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: INPUT/EDIT DATA -->
+    <div id="input-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center p-4">
+        <div class="modal-overlay absolute inset-0" onclick="closeInputModal()"></div>
+        <div class="bg-white rounded-3xl w-full max-w-lg p-8 relative z-10 card-shadow overflow-y-auto max-h-[90vh]">
+            <h2 id="modal-title" class="text-2xl font-bold mb-6 text-gray-900">Tambah Data TTE</h2>
+            <form id="tte-form" onsubmit="handleFormSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Nama Lengkap Pemilik</label>
+                    <input type="text" id="in-nama" required placeholder="Contoh: Andi Saputra" class="w-full bg-gray-50 border border-gray-100 p-3.5 rounded-xl focus:outline-sky-blue">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Alamat Email</label>
+                        <input type="email" id="in-email" required placeholder="email@perusahaan.com" class="w-full bg-gray-50 border border-gray-100 p-3.5 rounded-xl focus:outline-sky-blue">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Nomor Telepon / WA</label>
+                        <input type="tel" id="in-phone" required placeholder="0812345678" class="w-full bg-gray-50 border border-gray-100 p-3.5 rounded-xl focus:outline-sky-blue">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-400 uppercase mb-2 ml-1">Tanggal Kedaluwarsa</label>
+                    <input type="date" id="in-expiry" required class="w-full bg-gray-50 border border-gray-100 p-3.5 rounded-xl focus:outline-sky-blue">
+                </div>
+                <div class="pt-6 flex gap-3">
+                    <button type="button" onclick="closeInputModal()" class="flex-1 bg-gray-100 text-gray-600 py-4 rounded-xl font-bold hover:bg-gray-200 transition">Batal</button>
+                    <button type="submit" id="submit-btn" class="flex-1 bg-sky-blue text-white py-4 rounded-xl font-bold shadow-lg shadow-sky-100 hover:bg-sky-600 transition">Simpan Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- LOGIKA FIREBASE & APLIKASI -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Konfigurasi Environment
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'pinter-tte-app';
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Path Rule 1
+        const tteCollection = collection(db, 'artifacts', appId, 'public', 'data', 'tte_entries');
+
+        // State
+        let tteDatabase = [];
+        let editingId = null;
+        let statusChartInstance = null;
+        let timelineChartInstance = null;
+        let user = null;
+
+        // AUTH (Rule 3)
+        const initAuth = async () => {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (err) { 
+                console.error("Auth Error:", err);
+            }
+        };
+
+        onAuthStateChanged(auth, (u) => {
+            user = u;
+            if (u) {
+                document.getElementById('loading-screen').classList.add('opacity-0');
+                setTimeout(() => document.getElementById('loading-screen').classList.add('hidden'), 500);
+                startListening();
+            }
+        });
+
+        // REAL-TIME LISTENER (Rule 2)
+        function startListening() {
+            if (!user) return;
+            onSnapshot(tteCollection, (snapshot) => {
+                tteDatabase = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+                renderAll();
+            }, (err) => console.error("Firestore Listener Error:", err));
+        }
+
+        // RENDER FUNCTIONS
+        function renderAll() {
+            renderLanding();
+            renderDashboard();
+        }
+
+        function renderLanding() {
+            const tbody = document.getElementById('landing-table-body');
+            const emptyDiv = document.getElementById('landing-empty');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            
+            if(tteDatabase.length === 0) {
+                emptyDiv.classList.remove('hidden');
+                return;
+            }
+            emptyDiv.classList.add('hidden');
+
+            const sorted = [...tteDatabase].sort((a, b) => new Date(a.expiry) - new Date(b.expiry));
+            sorted.forEach(item => {
+                const days = calcRemaining(item.expiry);
+                const isWarning = days <= 30;
+                
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-50 hover:bg-gray-50 transition">
+                        <td class="py-5 px-2 font-semibold text-sm text-gray-900">${item.nama}</td>
+                        <td class="py-5 px-2 text-sm text-gray-500">${fmtDate(item.expiry)}</td>
+                        <td class="py-5 px-2 text-sm ${isWarning ? 'text-red-600 font-bold' : 'text-gray-700'}">${days < 0 ? 'Kedaluwarsa' : days + ' Hari'}</td>
+                        <td class="py-5 px-2">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-bold uppercase flex items-center w-fit ${isWarning ? 'bg-red-50 text-red-600' : 'bg-sky-50 text-sky-blue'}">
+                                <span class="h-1.5 w-1.5 rounded-full mr-2 ${isWarning ? 'bg-red-600' : 'bg-sky-blue'}"></span>${isWarning ? 'Perhatian' : 'Aktif Aman'}
+                            </span>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        function renderDashboard() {
+            const tbody = document.getElementById('tte-table-body');
+            if(!tbody) return;
+            tbody.innerHTML = '';
+            let countW = 0, countC = 0;
+            
+            tteDatabase.forEach(item => {
+                const days = calcRemaining(item.expiry);
+                let label = "Aman", badge = "text-sky-blue bg-sky-50", dot = "bg-sky-blue";
+                if (days <= 7) { label = "Kritis"; badge = "text-orange-600 bg-orange-50"; dot = "bg-orange-500"; countC++; }
+                else if (days <= 30) { label = "Mendekati Expired"; badge = "text-red-600 bg-red-50"; dot = "bg-red-600"; countW++; }
+                
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 transition border-b border-gray-50">
+                        <td class="py-4 px-2 font-bold text-sm text-gray-900">${item.nama}</td>
+                        <td class="py-4 px-2"><div class="text-[11px] text-gray-500">${item.email}</div><div class="text-[11px] text-gray-400 font-mono">${item.phone}</div></td>
+                        <td class="py-4 px-2 text-sm text-gray-600">${fmtDate(item.expiry)}</td>
+                        <td class="py-4 px-2">
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase flex items-center w-fit ${badge}">
+                                <span class="h-1.5 w-1.5 rounded-full mr-1.5 ${dot}"></span>${label}
+                            </span>
+                        </td>
+                        <td class="py-4 px-2">
+                            <div class="flex space-x-2">
+                                <button onclick="window.openEditModal('${item.id}')" class="text-gray-300 hover:text-sky-blue p-2 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" stroke-width="2" stroke-linecap="round"/></svg></button>
+                                <button onclick="window.removeEntry('${item.id}')" class="text-gray-300 hover:text-red-500 p-2 transition"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" stroke-width="2" stroke-linecap="round"/></svg></button>
+                            </div>
+                        </td>
+                    </tr>`;
+            });
+            
+            document.getElementById('stat-total').innerText = tteDatabase.length;
+            document.getElementById('stat-warning').innerText = countW;
+            document.getElementById('stat-critical').innerText = countC;
+            updateCharts();
+        }
+
+        // CRUD ACTIONS
+        window.handleFormSubmit = async (e) => {
+            e.preventDefault();
+            if (!user) return;
+            const data = {
+                nama: document.getElementById('in-nama').value,
+                email: document.getElementById('in-email').value,
+                phone: document.getElementById('in-phone').value,
+                expiry: document.getElementById('in-expiry').value,
+                updatedAt: Date.now()
+            };
+            try {
+                if (editingId) {
+                    await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tte_entries', editingId), data);
+                } else {
+                    await addDoc(tteCollection, data);
+                }
+                closeInputModal();
+            } catch (err) { console.error("Simpan Gagal:", err); }
+        };
+
+        window.removeEntry = async (id) => {
+            if(!user || !confirm('Hapus data pemilik ini secara permanen?')) return;
+            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'tte_entries', id));
+        };
+
+        // HELPERS
+        const fmtDate = (d) => new Date(d).toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+        const calcRemaining = (d) => Math.ceil((new Date(d) - new Date().setHours(0,0,0,0)) / 86400000);
+
+        window.handleLogin = () => {
+            const u = document.getElementById('login-user').value;
+            const p = document.getElementById('login-pass').value;
+            if(u === 'admin' && p === 'admin123') {
+                document.getElementById('landing-page').classList.add('hidden');
+                document.getElementById('dashboard-view').classList.remove('hidden');
+                closeLoginModal();
+                window.scrollTo(0,0);
+            } else { alert("Maaf, Username atau Password salah."); }
+        };
+
+        window.openEditModal = (id) => {
+            const item = tteDatabase.find(i => i.id === id);
+            if (!item) return;
+            editingId = id;
+            document.getElementById('modal-title').innerText = "Edit Data TTE";
+            document.getElementById('in-nama').value = item.nama;
+            document.getElementById('in-email').value = item.email;
+            document.getElementById('in-phone').value = item.phone;
+            document.getElementById('in-expiry').value = item.expiry;
+            document.getElementById('input-modal').classList.remove('hidden');
+        };
+
+        const updateCharts = () => {
+            let s = 0, w = 0, c = 0;
+            const stats = {};
+            const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
+            const labels = [];
+            for(let i=0; i<6; i++) {
+                const d = new Date(new Date().getFullYear(), new Date().getMonth() + i, 1);
+                const label = months[d.getMonth()] + ' ' + d.getFullYear().toString().substr(-2);
+                labels.push(label); stats[label] = 0;
+            }
+            tteDatabase.forEach(item => {
+                const days = calcRemaining(item.expiry);
+                if (days <= 7) c++; else if (days <= 30) w++; else s++;
+                const d = new Date(item.expiry);
+                const label = months[d.getMonth()] + ' ' + d.getFullYear().toString().substr(-2);
+                if(stats.hasOwnProperty(label)) stats[label]++;
+            });
+            
+            // Status Chart
+            const sCtx = document.getElementById('statusChart').getContext('2d');
+            if(statusChartInstance) statusChartInstance.destroy();
+            statusChartInstance = new Chart(sCtx, {
+                type: 'doughnut',
+                data: { labels: ['Aman', 'Peringatan', 'Kritis'], datasets: [{ data: [s, w, c], backgroundColor: ['#00AEEF', '#FACC15', '#EF4444'], borderWidth: 0 }] },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '75%', plugins: { legend: { position: 'bottom', labels: { font: { size: 10 } } } } }
+            });
+
+            // Timeline Chart
+            const tCtx = document.getElementById('timelineChart').getContext('2d');
+            if(timelineChartInstance) timelineChartInstance.destroy();
+            timelineChartInstance = new Chart(tCtx, {
+                type: 'bar',
+                data: { labels: labels, datasets: [{ label: 'Jumlah Kedaluwarsa', data: labels.map(l => stats[l]), backgroundColor: '#00AEEF', borderRadius: 4 }] },
+                options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }, plugins: { legend: { display: false } } }
+            });
+        };
+
+        // NAV HELPERS
+        window.openLoginModal = () => document.getElementById('login-modal').classList.remove('hidden');
+        window.closeLoginModal = () => document.getElementById('login-modal').classList.add('hidden');
+        window.openInputModal = () => { editingId = null; document.getElementById('tte-form').reset(); document.getElementById('modal-title').innerText = "Tambah Data"; document.getElementById('input-modal').classList.remove('hidden'); };
+        window.closeInputModal = () => document.getElementById('input-modal').classList.add('hidden');
+        window.logout = () => { if(confirm("Keluar dari panel Verifikator?")) { document.getElementById('dashboard-view').classList.add('hidden'); document.getElementById('landing-page').classList.remove('hidden'); } };
+        window.filterTable = () => {
+            const q = document.getElementById('search-input').value.toLowerCase();
+            const rows = document.getElementById('tte-table-body').getElementsByTagName('tr');
+            for (let r of rows) r.style.display = r.innerText.toLowerCase().includes(q) ? "" : "none";
+        };
+
+        initAuth();
+    </script>
+</body>
+</html>
